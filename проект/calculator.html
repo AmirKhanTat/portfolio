@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Калькулятор | Амир Салахов</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0a3d2f, #1a5a4a);
+            font-family: 'Segoe UI', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .calculator {
+            background: #0f3f32;
+            padding: 30px;
+            border-radius: 40px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            border: 2px solid #ffd966;
+        }
+        h2 { color: #ffd966; margin-bottom: 20px; }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #c9a03d;
+            border-radius: 30px;
+            background: #fef9e6;
+            font-size: 18px;
+            text-align: center;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        button {
+            background: #c9a03d;
+            color: #0a2f24;
+            border: none;
+            padding: 15px;
+            font-size: 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover { background: #ffd966; }
+        .result {
+            background: #0a2f24;
+            padding: 15px;
+            border-radius: 30px;
+            margin: 15px 0;
+            font-size: 22px;
+            color: #ffd966;
+        }
+        .btn-back {
+            background: #c9a03d;
+            padding: 10px 20px;
+            border-radius: 30px;
+            text-decoration: none;
+            color: #0a2f24;
+            display: inline-block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        .clear-btn { background: #7f8c8d; margin-top: 5px; }
+        .lang-switch { margin-bottom: 20px; }
+        .lang-btn {
+            background: #c9a03d;
+            color: #0a2f24;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 0 5px;
+        }
+        .lang-btn.active { background: #ffd966; }
+    </style>
+</head>
+<body>
+<div class="calculator">
+    <div class="lang-switch">
+        <button class="lang-btn" onclick="setLanguage('ru')">Русский</button>
+        <button class="lang-btn" onclick="setLanguage('tt')">Татарча</button>
+    </div>
+    <h2 id="calcTitle"> Калькулятор</h2>
+    <input type="number" id="num1" placeholder="" style="text-align:center">
+    <input type="number" id="num2" placeholder="" style="text-align:center">
+    <div class="buttons">
+        <button onclick="calc('+')">+</button>
+        <button onclick="calc('-')">-</button>
+        <button onclick="calc('*')">×</button>
+        <button onclick="calc('/')">÷</button>
+    </div>
+    <div class="result" id="result">0</div>
+    <button onclick="clearAll()" class="clear-btn" id="clearBtn">Очистить</button>
+    <br><br>
+    <a href="index.html" class="btn-back" id="backBtn">← Назад в портфолио</a>
+</div>
+
+<script>
+    const translations = {
+        ru: {
+            title: " Калькулятор",
+            num1Place: "Первое число",
+            num2Place: "Второе число",
+            resultPrefix: "Результат: ",
+            clearBtn: "Очистить",
+            backBtn: "← Назад в портфолио",
+            errorNumbers: " Введите оба числа!",
+            errorZero: " На ноль делить нельзя!"
+        },
+        tt: {
+            title: " Калькулятор",
+            num1Place: "Беренче сан",
+            num2Place: "Икенче сан",
+            resultPrefix: "Нәтиҗә: ",
+            clearBtn: "Тозарту",
+            backBtn: "← Портфолиога кайту",
+            errorNumbers: " Саннарны керетегез!",
+            errorZero: " Нулгә бүлмә!"
+        }
+    };
+    
+    let currentLang = 'ru';
+    
+    function setLanguage(lang) {
+        localStorage.setItem('portfolio_lang', lang);
+        applyLanguage();
+    }
+    
+    function applyLanguage() {
+        let lang = localStorage.getItem('portfolio_lang');
+        if (!lang || (lang !== 'ru' && lang !== 'tt')) lang = 'ru';
+        currentLang = lang;
+        const t = translations[lang];
+        document.getElementById('calcTitle').textContent = t.title;
+        document.getElementById('num1').placeholder = t.num1Place;
+        document.getElementById('num2').placeholder = t.num2Place;
+        document.getElementById('clearBtn').textContent = t.clearBtn;
+        document.getElementById('backBtn').textContent = t.backBtn;
+        // обновляем результат, если он есть
+        const resDiv = document.getElementById('result');
+        if (resDiv.textContent !== '0' && !resDiv.textContent.includes('❌')) {
+            const val = resDiv.textContent.replace(/[^0-9.-]/g, '');
+            if (val) resDiv.textContent = t.resultPrefix + val;
+        }
+        
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            if ((lang === 'ru' && btn.textContent === 'Русский') ||
+                (lang === 'tt' && btn.textContent === 'Татарча')) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+    
+    function calc(op) {
+        const t = translations[currentLang];
+        let a = parseFloat(document.getElementById('num1').value);
+        let b = parseFloat(document.getElementById('num2').value);
+        let res = document.getElementById('result');
+        if (isNaN(a) || isNaN(b)) {
+            res.innerHTML = t.errorNumbers;
+            return;
+        }
+        let r;
+        if (op === '+') r = a + b;
+        else if (op === '-') r = a - b;
+        else if (op === '*') r = a * b;
+        else if (op === '/') {
+            if (b === 0) {
+                res.innerHTML = t.errorZero;
+                return;
+            }
+            r = a / b;
+        }
+        res.innerHTML = t.resultPrefix + r;
+    }
+    
+    function clearAll() {
+        document.getElementById('num1').value = '';
+        document.getElementById('num2').value = '';
+        const t = translations[currentLang];
+        document.getElementById('result').innerHTML = t.resultPrefix + '0';
+    }
+    
+    applyLanguage();
+</script>
+</body>
+</html>

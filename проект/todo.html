@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>To Do лист | Амир Салахов</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0a3d2f, #1a5a4a);
+            font-family: 'Segoe UI', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .todo-app {
+            background: #0f3f32;
+            padding: 30px;
+            border-radius: 40px;
+            max-width: 500px;
+            width: 100%;
+            border: 2px solid #ffd966;
+        }
+        h2 { color: #ffd966; text-align: center; margin-bottom: 20px; }
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 30px;
+            border: 1px solid #c9a03d;
+            background: #fef9e6;
+            font-size: 16px;
+        }
+        .input-area button {
+            background: #c9a03d;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .input-area button:hover { background: #ffd966; }
+        .task-list {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+        }
+        .task-list li {
+            background: #0a2f24;
+            margin: 10px 0;
+            padding: 12px 15px;
+            border-radius: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .task-text {
+            cursor: pointer;
+            flex: 1;
+            color: #f5e6d3;
+            font-size: 16px;
+        }
+        .completed {
+            text-decoration: line-through;
+            color: #95a5a6;
+        }
+        .delete-btn {
+            background: #e67e22;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+        }
+        .delete-btn:hover { background: #e74c3c; }
+        .stats {
+            text-align: center;
+            margin: 15px 0;
+            color: #ffd966;
+            font-size: 14px;
+        }
+        .btn-back {
+            background: #c9a03d;
+            padding: 10px 20px;
+            border-radius: 30px;
+            text-decoration: none;
+            color: #0a2f24;
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        .btn-back:hover { background: #ffd966; }
+        .lang-switch {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .lang-btn {
+            background: #c9a03d;
+            color: #0a2f24;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 0 5px;
+        }
+        .lang-btn.active { background: #ffd966; }
+    </style>
+</head>
+<body>
+<div class="todo-app">
+    <div class="lang-switch">
+        <button class="lang-btn" onclick="setLanguage('ru')">Русский</button>
+        <button class="lang-btn" onclick="setLanguage('tt')">Татарча</button>
+    </div>
+    <h2 id="title"> Список дел</h2>
+    <div class="input-area">
+        <input type="text" id="taskInput" placeholder="Новая задача...">
+        <button onclick="addTask()" id="addBtn">Добавить</button>
+    </div>
+    <ul class="task-list" id="taskList"></ul>
+    <div class="stats" id="stats"></div>
+    <a href="index.html" class="btn-back" id="backBtn">← Назад в портфолио</a>
+</div>
+
+<script>
+    const translations = {
+        ru: {
+            title: "Список дел",
+            addBtn: "Добавить",
+            backBtn: "← Назад в портфолио",
+            placeholder: "Новая задача...",
+            emptyAlert: "Введите задачу!",
+            statsPrefix: "Выполнено: ",
+            statsSeparator: " / "
+        },
+        tt: {
+            title: "Эшләр исемлеге",
+            addBtn: "Өстәү",
+            backBtn: "← Портфолиога кайту",
+            placeholder: "Яңа эш...",
+            emptyAlert: "Эш языгыз!",
+            statsPrefix: "Башкарылган: ",
+            statsSeparator: " / "
+        }
+    };
+
+    let currentLang = 'ru';
+    let tasks = [];
+
+    function setLanguage(lang) {
+        localStorage.setItem('portfolio_lang', lang);
+        applyLanguage();
+    }
+
+    function applyLanguage() {
+        let lang = localStorage.getItem('portfolio_lang');
+        if (!lang || (lang !== 'ru' && lang !== 'tt')) lang = 'ru';
+        currentLang = lang;
+        const t = translations[lang];
+        document.getElementById('title').textContent = t.title;
+        document.getElementById('addBtn').textContent = t.addBtn;
+        document.getElementById('backBtn').textContent = t.backBtn;
+        document.getElementById('taskInput').placeholder = t.placeholder;
+        
+        // Подсветка кнопок
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            if ((lang === 'ru' && btn.textContent === 'Русский') ||
+                (lang === 'tt' && btn.textContent === 'Татарча')) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        
+        renderTasks();
+    }
+
+    function saveTasks() {
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function loadTasks() {
+        const saved = localStorage.getItem('tasks');
+        if (saved) tasks = JSON.parse(saved);
+    }
+
+    function renderTasks() {
+        const t = translations[currentLang];
+        const taskList = document.getElementById('taskList');
+        taskList.innerHTML = '';
+        
+        tasks.forEach((task, index) => {
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <span class="task-text ${task.completed ? 'completed' : ''}" onclick="toggleTask(${index})">
+                    ${task.text}
+                </span>
+                <button class="delete-btn" onclick="deleteTask(${index})">✖</button>
+            `;
+            taskList.appendChild(li);
+        });
+        
+        const completedCount = tasks.filter(t => t.completed).length;
+        document.getElementById('stats').innerHTML = t.statsPrefix + completedCount + t.statsSeparator + tasks.length;
+    }
+
+    function addTask() {
+        const t = translations[currentLang];
+        const input = document.getElementById('taskInput');
+        const text = input.value.trim();
+        
+        if (text === '') {
+            alert(t.emptyAlert);
+            return;
+        }
+        
+        tasks.push({ text: text, completed: false });
+        input.value = '';
+        saveTasks();
+        renderTasks();
+    }
+
+    function toggleTask(index) {
+        tasks[index].completed = !tasks[index].completed;
+        saveTasks();
+        renderTasks();
+    }
+
+    function deleteTask(index) {
+        tasks.splice(index, 1);
+        saveTasks();
+        renderTasks();
+    }
+
+    loadTasks();
+    applyLanguage();
+</script>
+</body>
+</html>
